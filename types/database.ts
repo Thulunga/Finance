@@ -771,6 +771,19 @@ export type Database = {
         };
         Returns: string;
       };
+      update_split_group_expense: {
+        Args: {
+          p_slug: string;
+          p_passcode: string | null;
+          p_expense_id: string;
+          p_description: string;
+          p_total: number;
+          p_paid_by: string;
+          p_date: string;
+          p_splits: Json;
+        };
+        Returns: undefined;
+      };
       delete_split_group_expense: {
         Args: { p_slug: string; p_passcode: string | null; p_expense_id: string };
         Returns: undefined;
@@ -779,6 +792,18 @@ export type Database = {
         Args: {
           p_slug: string;
           p_passcode: string | null;
+          p_from: string;
+          p_to: string;
+          p_amount: number;
+          p_date: string;
+        };
+        Returns: undefined;
+      };
+      update_split_group_settlement: {
+        Args: {
+          p_slug: string;
+          p_passcode: string | null;
+          p_settlement_id: string;
           p_from: string;
           p_to: string;
           p_amount: number;

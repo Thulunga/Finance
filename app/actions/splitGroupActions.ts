@@ -87,6 +87,30 @@ export async function addSplitExpense(input: {
   if (error) normalizeError(error.message);
 }
 
+export async function updateSplitExpense(input: {
+  slug: string;
+  passcode: string | null;
+  expenseId: string;
+  description: string;
+  total_amount: number;
+  paid_by: string;
+  expense_date: string;
+  splits: SplitExpenseShare[];
+}): Promise<void> {
+  const supabase = await getClient();
+  const { error } = await supabase.rpc("update_split_group_expense", {
+    p_slug: input.slug,
+    p_passcode: input.passcode,
+    p_expense_id: input.expenseId,
+    p_description: input.description,
+    p_total: input.total_amount,
+    p_paid_by: input.paid_by,
+    p_date: input.expense_date,
+    p_splits: input.splits,
+  });
+  if (error) normalizeError(error.message);
+}
+
 export async function deleteSplitExpense(input: {
   slug: string;
   passcode: string | null;
@@ -113,6 +137,28 @@ export async function addSplitSettlement(input: {
   const { error } = await supabase.rpc("add_split_group_settlement", {
     p_slug: input.slug,
     p_passcode: input.passcode,
+    p_from: input.from_person,
+    p_to: input.to_person,
+    p_amount: input.amount,
+    p_date: input.settled_date,
+  });
+  if (error) normalizeError(error.message);
+}
+
+export async function updateSplitSettlement(input: {
+  slug: string;
+  passcode: string | null;
+  settlementId: string;
+  from_person: string;
+  to_person: string;
+  amount: number;
+  settled_date: string;
+}): Promise<void> {
+  const supabase = await getClient();
+  const { error } = await supabase.rpc("update_split_group_settlement", {
+    p_slug: input.slug,
+    p_passcode: input.passcode,
+    p_settlement_id: input.settlementId,
     p_from: input.from_person,
     p_to: input.to_person,
     p_amount: input.amount,

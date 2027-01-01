@@ -3,6 +3,7 @@
 import {
   type FormEvent,
   useMemo,
+  useRef,
   useState,
   useTransition,
 } from "react";
@@ -13,7 +14,10 @@ import {
   Check,
   Loader2,
   Lock,
+  Pencil,
   Plus,
+  ReceiptText,
+  Search,
   Share2,
   Trash2,
   UserPlus,
@@ -28,7 +32,10 @@ import {
   deleteSplitExpense,
   deleteSplitSettlement,
   removeSplitMember,
+  updateSplitExpense,
+  updateSplitSettlement,
 } from "@/app/actions/splitGroupActions";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
   computeBalances,
   computeSettlements,
@@ -36,7 +43,9 @@ import {
   formatDate,
   formatMoney,
   todayISO,
+  type SplitExpense,
   type SplitGroupData,
+  type SplitSettlement,
 } from "@/lib/splitGroups";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +57,20 @@ type SplitGroupAppProps = Readonly<{
 }>;
 
 type SplitMode = "equal" | "custom";
+
+type PendingDelete =
+  | { kind: "expense"; id: string; label: string }
+  | { kind: "settlement"; id: string; label: string }
+  | { kind: "member"; id: string; label: string };
+
+function initials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
 
 const inputClass =
   "h-11 w-full rounded-lg border border-input bg-transparent px-3 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -80,27 +103,60 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
   const [payDate, setPayDate] = useState(todayISO());
 
   const [newMember, setNewMember] = useState("");
+  const [editingExpense, setEditingExpense] = useState<SplitExpense | null>(null);
+  const [editingSettlement, setEditingSettlement] =
+    useState<SplitSettlement | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+  const [historySearch, setHistorySearch] = useState("");
+  const expenseFormRef = useRef<HTMLFormElement>(null);
+  const paymentFormRef = useRef<HTMLFormElement>(null);
+
+  // People shown in the expense form. While editing, keep the original payer
+  // and share-holders selectable even if they are no longer group members,
+  // so saving an edit can never silently reassign the expense to someone else.
+  const formPeople = useMemo(() => {
+    const names = [...memberNames];
+    if (editingExpense) {
+      for (const name of [
+        editingExpense.paid_by,
+        ...editingExpense.splits.map((split) => split.person),
+      ]) {
+        if (!names.includes(name)) names.push(name);
+      }
+    }
+    return names;
+  }, [memberNames, editingExpense]);
+
+  const paymentPeople = useMemo(() => {
+    const names = [...memberNames];
+    if (editingSettlement) {
+      for (const name of [editingSettlement.from_person, editingSettlement.to_person]) {
+        if (!names.includes(name)) names.push(name);
+      }
+    }
+    return names;
+  }, [memberNames, editingSettlement]);
 
   const isIncluded = (name: string) => included[name] ?? true;
-  const effectivePaidBy = memberNames.includes(paidBy) ? paidBy : firstMember;
+  const effectivePaidBy = formPeople.includes(paidBy) ? paidBy : firstMember;
 
   const totalAmount = Number.parseFloat(amount) || 0;
 
   const previewSplits = useMemo(() => {
     if (splitMode === "equal") {
-      const active = memberNames.filter((name) => isIncluded(name));
+      const active = formPeople.filter((name) => isIncluded(name));
       const shares = equalShares(totalAmount, active);
-      return memberNames.map((name) => ({
+      return formPeople.map((name) => ({
         person: name,
         amount: shares.get(name) ?? 0,
       }));
     }
-    return memberNames.map((name) => ({
+    return formPeople.map((name) => ({
       person: name,
       amount: Number.parseFloat(customAmounts[name] ?? "") || 0,
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [splitMode, included, customAmounts, totalAmount, memberNames]);
+  }, [splitMode, included, customAmounts, totalAmount, formPeople]);
 
   const splitTotal = previewSplits.reduce((sum, split) => sum + split.amount, 0);
   const remaining = Math.round((totalAmount - splitTotal) * 100) / 100;
@@ -114,12 +170,25 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
     (sum, expense) => sum + expense.total_amount,
     0
   );
+  const visibleExpenses = useMemo(() => {
+    const query = historySearch.trim().toLowerCase();
+    if (!query) return data.expenses;
+    return data.expenses.filter(
+      (expense) =>
+        expense.description.toLowerCase().includes(query) ||
+        expense.paid_by.toLowerCase().includes(query) ||
+        expense.splits.some((split) =>
+          split.person.toLowerCase().includes(query)
+        )
+    );
+  }, [data.expenses, historySearch]);
 
   function refresh() {
     return onChanged();
   }
 
   function resetExpenseForm() {
+    setEditingExpense(null);
     setDescription("");
     setAmount("");
     setPaidBy(firstMember);
@@ -127,6 +196,46 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
     setSplitMode("equal");
     setIncluded({});
     setCustomAmounts({});
+  }
+
+  function startEditExpense(expense: SplitExpense) {
+    setEditingExpense(expense);
+    setDescription(expense.description);
+    setAmount(String(expense.total_amount));
+    setPaidBy(expense.paid_by);
+    setDate(expense.expense_date);
+    // Start in Custom with the exact saved shares so an edit that only
+    // fixes, say, the description cannot change anyone's share. Switching
+    // to Equal re-splits evenly among the people included below.
+    setSplitMode("custom");
+    setIncluded(
+      Object.fromEntries(
+        expense.splits.map((split) => [split.person, split.amount > 0])
+      )
+    );
+    setCustomAmounts(
+      Object.fromEntries(
+        expense.splits.map((split) => [split.person, String(split.amount)])
+      )
+    );
+    expenseFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function resetPaymentForm() {
+    setEditingSettlement(null);
+    setPayFrom(memberNames[1] ?? firstMember);
+    setPayTo(firstMember);
+    setPayAmount("");
+    setPayDate(todayISO());
+  }
+
+  function startEditSettlement(settlement: SplitSettlement) {
+    setEditingSettlement(settlement);
+    setPayFrom(settlement.from_person);
+    setPayTo(settlement.to_person);
+    setPayAmount(String(settlement.amount));
+    setPayDate(settlement.settled_date);
+    paymentFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   async function handleShare() {
@@ -167,30 +276,48 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
 
     startTransition(async () => {
       try {
-        await addSplitExpense({
-          slug,
-          passcode,
-          description: description.trim(),
-          total_amount: totalAmount,
-          paid_by: effectivePaidBy,
-          expense_date: date,
-          splits,
-        });
-        resetExpenseForm();
-        await refresh();
-        toast.success("Expense added");
+        if (editingExpense) {
+          await updateSplitExpense({
+            slug,
+            passcode,
+            expenseId: editingExpense.id,
+            description: description.trim(),
+            total_amount: totalAmount,
+            paid_by: effectivePaidBy,
+            expense_date: date,
+            splits,
+          });
+          resetExpenseForm();
+          await refresh();
+          toast.success("Expense updated");
+        } else {
+          await addSplitExpense({
+            slug,
+            passcode,
+            description: description.trim(),
+            total_amount: totalAmount,
+            paid_by: effectivePaidBy,
+            expense_date: date,
+            splits,
+          });
+          resetExpenseForm();
+          await refresh();
+          toast.success("Expense added");
+        }
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Could not add expense");
+        toast.error(
+          error instanceof Error ? error.message : "Could not save expense"
+        );
       }
     });
   }
 
   function handleDeleteExpense(id: string) {
-    if (!window.confirm("Delete this expense?")) return;
     setBusyId(id);
     startTransition(async () => {
       try {
         await deleteSplitExpense({ slug, passcode, expenseId: id });
+        if (editingExpense?.id === id) resetExpenseForm();
         await refresh();
         toast.success("Expense deleted");
       } catch (error) {
@@ -214,30 +341,47 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
     }
     startTransition(async () => {
       try {
-        await addSplitSettlement({
-          slug,
-          passcode,
-          from_person: payFrom,
-          to_person: payTo,
-          amount: value,
-          settled_date: payDate,
-        });
-        setPayAmount("");
-        setPayDate(todayISO());
-        await refresh();
-        toast.success("Payment recorded");
+        if (editingSettlement) {
+          await updateSplitSettlement({
+            slug,
+            passcode,
+            settlementId: editingSettlement.id,
+            from_person: payFrom,
+            to_person: payTo,
+            amount: value,
+            settled_date: payDate,
+          });
+          resetPaymentForm();
+          await refresh();
+          toast.success("Payment updated");
+        } else {
+          await addSplitSettlement({
+            slug,
+            passcode,
+            from_person: payFrom,
+            to_person: payTo,
+            amount: value,
+            settled_date: payDate,
+          });
+          setPayAmount("");
+          setPayDate(todayISO());
+          await refresh();
+          toast.success("Payment recorded");
+        }
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Could not record payment");
+        toast.error(
+          error instanceof Error ? error.message : "Could not save payment"
+        );
       }
     });
   }
 
   function handleDeleteSettlement(id: string) {
-    if (!window.confirm("Remove this payment?")) return;
     setBusyId(id);
     startTransition(async () => {
       try {
         await deleteSplitSettlement({ slug, passcode, settlementId: id });
+        if (editingSettlement?.id === id) resetPaymentForm();
         await refresh();
         toast.success("Payment removed");
       } catch (error) {
@@ -266,8 +410,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
     });
   }
 
-  function handleRemoveMember(memberId: string, name: string) {
-    if (!window.confirm(`Remove ${name} from this group?`)) return;
+  function handleRemoveMember(memberId: string) {
     setBusyId(memberId);
     startTransition(async () => {
       try {
@@ -309,6 +452,27 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
             {data.members.length} {data.members.length === 1 ? "person" : "people"} ·
             Total spent {formatMoney(grandTotal, currency)}
           </p>
+          <div className="mt-2 flex flex-wrap gap-2 text-xs">
+            <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+              {data.expenses.length}{" "}
+              {data.expenses.length === 1 ? "expense" : "expenses"}
+            </span>
+            <span className="rounded-full bg-muted/60 px-2.5 py-1 font-medium">
+              {data.settlements.length}{" "}
+              {data.settlements.length === 1 ? "payment" : "payments"} recorded
+            </span>
+            {data.members.length > 0 ? (
+              <span className="rounded-full bg-muted/60 px-2.5 py-1 font-medium">
+                Avg {formatMoney(grandTotal / data.members.length, currency)} /
+                person
+              </span>
+            ) : null}
+            <span className="rounded-full bg-muted/60 px-2.5 py-1 font-medium">
+              {suggestions.length === 0
+                ? "All settled"
+                : `${suggestions.length} settle-up ${suggestions.length === 1 ? "payment" : "payments"} left`}
+            </span>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -348,6 +512,12 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                 key={balance.person}
                 className="flex flex-col items-center gap-1 rounded-xl bg-muted/40 p-3 text-center"
               >
+                <span
+                  className="flex size-9 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                  aria-hidden="true"
+                >
+                  {initials(balance.person)}
+                </span>
                 <span className="max-w-full truncate text-xs font-medium text-muted-foreground">
                   {balance.person}
                 </span>
@@ -407,13 +577,40 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
         <div className="flex flex-col gap-6">
           {/* Add expense */}
           <form
+            ref={expenseFormRef}
             onSubmit={handleAddExpense}
-            className="flex flex-col gap-4 rounded-2xl bg-card p-5 ring-1 ring-foreground/10"
+            className={cn(
+              "flex scroll-mt-6 flex-col gap-4 rounded-2xl bg-card p-5 ring-1",
+              editingExpense
+                ? "ring-2 ring-emerald-500"
+                : "ring-foreground/10"
+            )}
           >
-            <div className="flex items-center gap-2 text-sm font-semibold">
-              <Plus className="size-4" aria-hidden="true" />
-              Add expense
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                {editingExpense ? (
+                  <Pencil className="size-4" aria-hidden="true" />
+                ) : (
+                  <Plus className="size-4" aria-hidden="true" />
+                )}
+                {editingExpense ? "Edit expense" : "Add expense"}
+              </div>
+              {editingExpense ? (
+                <button
+                  type="button"
+                  onClick={resetExpenseForm}
+                  className="rounded-lg border border-input px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted"
+                >
+                  Cancel edit
+                </button>
+              ) : null}
             </div>
+            {editingExpense ? (
+              <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                Editing “{editingExpense.description}”. Saved shares are loaded
+                exactly as they were; change only what you need.
+              </p>
+            ) : null}
 
             <label className="flex flex-col gap-1 text-sm">
               <span className="font-medium">Description</span>
@@ -450,7 +647,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
             <div className="flex flex-col gap-1.5 text-sm">
               <span className="font-medium">Paid by</span>
               <div className="flex flex-wrap gap-2">
-                {memberNames.map((name) => (
+                {formPeople.map((name) => (
                   <button
                     key={name}
                     type="button"
@@ -504,7 +701,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
 
               {splitMode === "equal" ? (
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {memberNames.map((name) => {
+                  {formPeople.map((name) => {
                     const share = previewSplits.find((split) => split.person === name);
                     const active = isIncluded(name);
                     return (
@@ -534,7 +731,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                 </div>
               ) : (
                 <div className="flex flex-col gap-2">
-                  {memberNames.map((name) => (
+                  {formPeople.map((name) => (
                     <label key={name} className="flex items-center justify-between gap-3">
                       <span className="min-w-0 truncate font-medium">{name}</span>
                       <input
@@ -578,21 +775,40 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
             >
               {isPending ? (
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : editingExpense ? (
+                <Check className="size-4" aria-hidden="true" />
               ) : (
                 <Plus className="size-4" aria-hidden="true" />
               )}
-              Add expense
+              {editingExpense ? "Save changes" : "Add expense"}
             </button>
           </form>
 
           {/* Record a payment */}
           <form
+            ref={paymentFormRef}
             onSubmit={handleRecordPayment}
-            className="flex flex-col gap-3 rounded-2xl bg-card p-5 ring-1 ring-foreground/10"
+            className={cn(
+              "flex scroll-mt-6 flex-col gap-3 rounded-2xl bg-card p-5 ring-1",
+              editingSettlement
+                ? "ring-2 ring-emerald-500"
+                : "ring-foreground/10"
+            )}
           >
-            <div className="flex items-center gap-2 text-sm font-semibold">
-              <ArrowLeftRight className="size-4" aria-hidden="true" />
-              Record a payment
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <ArrowLeftRight className="size-4" aria-hidden="true" />
+                {editingSettlement ? "Edit payment" : "Record a payment"}
+              </div>
+              {editingSettlement ? (
+                <button
+                  type="button"
+                  onClick={resetPaymentForm}
+                  className="rounded-lg border border-input px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted"
+                >
+                  Cancel edit
+                </button>
+              ) : null}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <label className="flex flex-col gap-1 text-sm">
@@ -602,7 +818,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                   onChange={(event) => setPayFrom(event.target.value)}
                   className={inputClass}
                 >
-                  {memberNames.map((name) => (
+                  {paymentPeople.map((name) => (
                     <option key={name} value={name}>
                       {name}
                     </option>
@@ -616,7 +832,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                   onChange={(event) => setPayTo(event.target.value)}
                   className={inputClass}
                 >
-                  {memberNames.map((name) => (
+                  {paymentPeople.map((name) => (
                     <option key={name} value={name}>
                       {name}
                     </option>
@@ -652,10 +868,12 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
             >
               {isPending ? (
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : editingSettlement ? (
+                <Check className="size-4" aria-hidden="true" />
               ) : (
                 <ArrowLeftRight className="size-4" aria-hidden="true" />
               )}
-              Record payment
+              {editingSettlement ? "Save changes" : "Record payment"}
             </button>
 
             {data.settlements.length > 0 ? (
@@ -680,9 +898,25 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                       </span>
                       <button
                         type="button"
-                        onClick={() => handleDeleteSettlement(settlement.id)}
+                        onClick={() => startEditSettlement(settlement)}
+                        aria-label="Edit payment"
+                        title="Edit payment"
+                        className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-950/40"
+                      >
+                        <Pencil className="size-3.5" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPendingDelete({
+                            kind: "settlement",
+                            id: settlement.id,
+                            label: `${settlement.from_person} → ${settlement.to_person}, ${formatMoney(settlement.amount, currency)}`,
+                          })
+                        }
                         disabled={isPending && busyId === settlement.id}
                         aria-label="Remove payment"
+                        title="Remove payment"
                         className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/40"
                       >
                         {isPending && busyId === settlement.id ? (
@@ -713,7 +947,13 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                   {member.name}
                   <button
                     type="button"
-                    onClick={() => handleRemoveMember(member.id, member.name)}
+                    onClick={() =>
+                      setPendingDelete({
+                        kind: "member",
+                        id: member.id,
+                        label: member.name,
+                      })
+                    }
                     disabled={isPending && busyId === member.id}
                     aria-label={`Remove ${member.name}`}
                     className="flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-rose-100 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/40"
@@ -748,16 +988,48 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
 
         {/* History */}
         <section className="flex flex-col gap-2">
-          <h2 className="px-1 text-sm font-semibold">History</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <ReceiptText className="size-4" aria-hidden="true" />
+              History
+              <span className="text-xs font-normal text-muted-foreground">
+                {visibleExpenses.length} of {data.expenses.length}
+              </span>
+            </h2>
+            {data.expenses.length > 0 ? (
+              <label className="relative">
+                <Search
+                  className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <input
+                  value={historySearch}
+                  onChange={(event) => setHistorySearch(event.target.value)}
+                  placeholder="Search description or person"
+                  aria-label="Search expenses"
+                  className="h-9 w-56 rounded-lg border border-input bg-transparent pl-8 pr-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                />
+              </label>
+            ) : null}
+          </div>
           {data.expenses.length === 0 ? (
             <p className="rounded-2xl bg-card p-8 text-center text-sm text-muted-foreground ring-1 ring-foreground/10">
               No expenses yet. Add the first one on the left.
             </p>
+          ) : visibleExpenses.length === 0 ? (
+            <p className="rounded-2xl bg-card p-8 text-center text-sm text-muted-foreground ring-1 ring-foreground/10">
+              No expenses match “{historySearch}”.
+            </p>
           ) : (
-            data.expenses.map((expense) => (
+            visibleExpenses.map((expense) => (
               <article
                 key={expense.id}
-                className="flex flex-col gap-2 rounded-2xl bg-card p-4 ring-1 ring-foreground/10"
+                className={cn(
+                  "flex flex-col gap-2 rounded-2xl bg-card p-4 ring-1 transition-shadow hover:shadow-sm",
+                  editingExpense?.id === expense.id
+                    ? "ring-2 ring-emerald-500"
+                    : "ring-foreground/10"
+                )}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -775,16 +1047,32 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                     </span>
                     <button
                       type="button"
-                      onClick={() => handleDeleteExpense(expense.id)}
+                      onClick={() => startEditExpense(expense)}
+                      aria-label={`Edit ${expense.description}`}
+                      className="flex h-8 items-center gap-1.5 rounded-lg border border-input px-2.5 text-xs font-medium transition-colors hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300"
+                    >
+                      <Pencil className="size-3.5" aria-hidden="true" />
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPendingDelete({
+                          kind: "expense",
+                          id: expense.id,
+                          label: `${expense.description}, ${formatMoney(expense.total_amount, currency)}`,
+                        })
+                      }
                       disabled={isPending && busyId === expense.id}
-                      aria-label="Delete expense"
-                      className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/40"
+                      aria-label={`Delete ${expense.description}`}
+                      className="flex h-8 items-center gap-1.5 rounded-lg border border-input px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/40"
                     >
                       {isPending && busyId === expense.id ? (
-                        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                        <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
                       ) : (
-                        <Trash2 className="size-4" aria-hidden="true" />
+                        <Trash2 className="size-3.5" aria-hidden="true" />
                       )}
+                      Delete
                     </button>
                   </div>
                 </div>
@@ -803,6 +1091,33 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
           )}
         </section>
       </div>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={
+          pendingDelete?.kind === "member"
+            ? "Remove this person?"
+            : pendingDelete?.kind === "settlement"
+              ? "Remove this payment?"
+              : "Delete this expense?"
+        }
+        description={
+          pendingDelete
+            ? `${pendingDelete.label} will be removed and balances will update. This cannot be undone.`
+            : ""
+        }
+        confirmLabel={pendingDelete?.kind === "member" ? "Remove" : "Delete"}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (!pendingDelete) return;
+          const target = pendingDelete;
+          setPendingDelete(null);
+          if (target.kind === "expense") handleDeleteExpense(target.id);
+          else if (target.kind === "settlement")
+            handleDeleteSettlement(target.id);
+          else handleRemoveMember(target.id);
+        }}
+      />
     </main>
   );
 }

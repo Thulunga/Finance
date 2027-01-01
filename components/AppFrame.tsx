@@ -72,7 +72,7 @@ export function AppFrame({ user, children }: AppFrameProps) {
                 size="icon"
                 type="button"
                 variant="outline"
-                className="lg:hidden"
+                className="size-11 sm:size-8 lg:hidden"
                 aria-label="Open navigation"
                 onClick={() => setMobileOpen(true)}
               >

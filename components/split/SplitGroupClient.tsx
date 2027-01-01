@@ -94,13 +94,13 @@ export function SplitGroupClient({ slug, meta }: SplitGroupClientProps) {
 
   if (status === "locked") {
     return (
-      <main className="mx-auto flex min-h-screen w-full max-w-md flex-col items-center justify-center px-4 py-10">
-        <div className="w-full rounded-2xl bg-card p-6 ring-1 ring-foreground/10">
+      <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center px-3 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-10">
+        <div className="w-full rounded-2xl bg-card p-5 ring-1 ring-foreground/10 sm:p-6">
           <div className="mb-4 flex flex-col items-center gap-2 text-center">
             <span className="flex size-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
               <Lock className="size-6" aria-hidden="true" />
             </span>
-            <h1 className="text-xl font-bold">{meta.name}</h1>
+            <h1 className="break-words text-xl font-bold">{meta.name}</h1>
             <p className="text-sm text-muted-foreground">
               This group is protected. Enter the 4-digit passcode to continue.
             </p>
@@ -118,7 +118,7 @@ export function SplitGroupClient({ slug, meta }: SplitGroupClientProps) {
               aria-label="Passcode"
               placeholder="••••"
               className={cn(
-                "h-14 w-full rounded-lg border bg-transparent text-center text-2xl tracking-[0.75em] outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                "h-14 w-full min-w-0 rounded-lg border bg-transparent text-center text-xl tracking-[0.5em] outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-2xl sm:tracking-[0.75em]",
                 gateError ? "border-rose-500" : "border-input focus-visible:border-ring"
               )}
             />
@@ -142,7 +142,7 @@ export function SplitGroupClient({ slug, meta }: SplitGroupClientProps) {
           </form>
           <Link
             href="/split-groups"
-            className="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+            className="mt-3 flex min-h-11 items-center justify-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground sm:text-xs"
           >
             <Split className="size-3.5" aria-hidden="true" />
             Back to Split Groups
@@ -153,7 +153,7 @@ export function SplitGroupClient({ slug, meta }: SplitGroupClientProps) {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center">
+    <main className="flex min-h-dvh items-center justify-center px-4">
       <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden="true" />
     </main>
   );

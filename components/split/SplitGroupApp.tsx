@@ -73,7 +73,7 @@ function initials(name: string) {
 }
 
 const inputClass =
-  "h-11 w-full rounded-lg border border-input bg-transparent px-3 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupAppProps) {
   const { group } = data;
@@ -428,7 +428,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
   const balanced = Math.abs(remaining) < 0.01;
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:pt-10">
+    <main className="mx-auto w-full max-w-6xl px-3 pb-[max(4rem,env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pb-16 sm:pt-6 lg:pt-10">
       {/* Header */}
       <header className="mb-6 flex flex-col gap-3 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1">
@@ -447,38 +447,38 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
               </span>
             ) : null}
           </div>
-          <h1 className="text-2xl font-bold leading-tight sm:text-3xl">{group.name}</h1>
+          <h1 className="break-words text-[1.65rem] font-bold leading-tight sm:text-3xl">{group.name}</h1>
           <p className="text-sm text-muted-foreground">
             {data.members.length} {data.members.length === 1 ? "person" : "people"} ·
             Total spent {formatMoney(grandTotal, currency)}
           </p>
-          <div className="mt-2 flex flex-wrap gap-2 text-xs">
-            <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+          <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:flex sm:flex-wrap">
+            <span className="rounded-full bg-emerald-50 px-2.5 py-1.5 text-center font-medium text-emerald-700 sm:py-1 sm:text-left dark:bg-emerald-950/40 dark:text-emerald-300">
               {data.expenses.length}{" "}
               {data.expenses.length === 1 ? "expense" : "expenses"}
             </span>
-            <span className="rounded-full bg-muted/60 px-2.5 py-1 font-medium">
+            <span className="rounded-full bg-muted/60 px-2.5 py-1.5 text-center font-medium sm:py-1 sm:text-left">
               {data.settlements.length}{" "}
               {data.settlements.length === 1 ? "payment" : "payments"} recorded
             </span>
             {data.members.length > 0 ? (
-              <span className="rounded-full bg-muted/60 px-2.5 py-1 font-medium">
+              <span className="rounded-full bg-muted/60 px-2.5 py-1.5 text-center font-medium sm:py-1 sm:text-left">
                 Avg {formatMoney(grandTotal / data.members.length, currency)} /
                 person
               </span>
             ) : null}
-            <span className="rounded-full bg-muted/60 px-2.5 py-1 font-medium">
+            <span className="rounded-full bg-muted/60 px-2.5 py-1.5 text-center font-medium sm:py-1 sm:text-left">
               {suggestions.length === 0
                 ? "All settled"
                 : `${suggestions.length} settle-up ${suggestions.length === 1 ? "payment" : "payments"} left`}
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
           <button
             type="button"
             onClick={handleShare}
-            className="flex h-10 items-center gap-2 rounded-lg border border-input px-3 text-sm font-medium transition-colors hover:bg-muted"
+            className="flex h-11 items-center justify-center gap-2 rounded-lg border border-input px-3 text-sm font-medium transition-colors hover:bg-muted sm:h-10"
           >
             {copied ? (
               <Check className="size-4 text-emerald-600" aria-hidden="true" />
@@ -489,7 +489,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
           </button>
           <Link
             href="/split-groups"
-            className="flex h-10 items-center gap-2 rounded-lg border border-input px-3 text-sm font-medium transition-colors hover:bg-muted"
+            className="flex h-11 items-center justify-center gap-2 rounded-lg border border-input px-3 text-sm font-medium transition-colors hover:bg-muted sm:h-10"
           >
             <Plus className="size-4" aria-hidden="true" />
             New group
@@ -498,19 +498,19 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
       </header>
 
       {/* Balances + settle-up */}
-      <section className="mb-6 rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
+      <section className="mb-5 rounded-2xl bg-card p-4 ring-1 ring-foreground/10 sm:mb-6 sm:p-5">
         <div className="mb-4 flex items-center gap-2 text-sm font-semibold">
           <Users className="size-4" aria-hidden="true" />
           Balances
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
           {balances.map((balance) => {
             const settled = Math.abs(balance.net) < 0.01;
             const positive = balance.net > 0;
             return (
               <div
                 key={balance.person}
-                className="flex flex-col items-center gap-1 rounded-xl bg-muted/40 p-3 text-center"
+                className="flex min-w-0 flex-col items-center gap-1 rounded-xl bg-muted/40 p-3 text-center"
               >
                 <span
                   className="flex size-9 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
@@ -518,12 +518,12 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                 >
                   {initials(balance.person)}
                 </span>
-                <span className="max-w-full truncate text-xs font-medium text-muted-foreground">
+                <span className="max-w-full break-words text-xs font-medium leading-snug text-muted-foreground">
                   {balance.person}
                 </span>
                 <span
                   className={cn(
-                    "text-base font-semibold tabular-nums",
+                    "break-all text-[15px] font-semibold tabular-nums sm:text-base",
                     settled
                       ? "text-muted-foreground"
                       : positive
@@ -555,14 +555,14 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
               {suggestions.map((settlement, index) => (
                 <div
                   key={`${settlement.from}-${settlement.to}-${index}`}
-                  className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2 text-sm"
+                  className="flex items-center justify-between gap-3 rounded-lg bg-muted/40 px-3 py-2.5 text-sm"
                 >
-                  <span className="min-w-0 truncate">
+                  <span className="min-w-0 break-words">
                     <span className="font-medium">{settlement.from}</span>
                     <span className="text-muted-foreground"> pays </span>
                     <span className="font-medium">{settlement.to}</span>
                   </span>
-                  <span className="font-semibold tabular-nums">
+                  <span className="shrink-0 font-semibold tabular-nums">
                     {formatMoney(settlement.amount, currency)}
                   </span>
                 </div>
@@ -580,7 +580,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
             ref={expenseFormRef}
             onSubmit={handleAddExpense}
             className={cn(
-              "flex scroll-mt-6 flex-col gap-4 rounded-2xl bg-card p-5 ring-1",
+              "flex scroll-mt-6 flex-col gap-4 rounded-2xl bg-card p-4 ring-1 sm:p-5",
               editingExpense
                 ? "ring-2 ring-emerald-500"
                 : "ring-foreground/10"
@@ -599,7 +599,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                 <button
                   type="button"
                   onClick={resetExpenseForm}
-                  className="rounded-lg border border-input px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted"
+                  className="flex h-9 shrink-0 items-center rounded-lg border border-input px-3 text-xs font-medium transition-colors hover:bg-muted"
                 >
                   Cancel edit
                 </button>
@@ -622,7 +622,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
               />
             </label>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm">
                 <span className="font-medium">Amount</span>
                 <input
@@ -653,7 +653,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                     type="button"
                     onClick={() => setPaidBy(name)}
                     className={cn(
-                      "h-10 rounded-lg border px-3 text-sm font-medium transition-colors",
+                      "min-h-11 flex-1 basis-[calc(50%-0.25rem)] break-words rounded-lg border px-2 py-2 text-sm font-medium transition-colors sm:flex-none sm:basis-auto sm:px-3",
                       effectivePaidBy === name
                         ? "border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500 dark:text-emerald-950"
                         : "border-input bg-transparent hover:bg-muted"
@@ -668,7 +668,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
             <div className="flex flex-col gap-2 text-sm">
               <div className="flex items-center justify-between">
                 <span className="font-medium">Split</span>
-                <div className="inline-flex rounded-lg border border-input p-0.5">
+                <div className="inline-flex shrink-0 rounded-lg border border-input p-0.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -676,7 +676,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                       setIncluded({});
                     }}
                     className={cn(
-                      "rounded-md px-3 py-1 text-xs font-medium transition-colors",
+                      "min-h-10 rounded-md px-4 py-2 text-xs font-medium transition-colors sm:min-h-0 sm:px-3 sm:py-1",
                       splitMode === "equal"
                         ? "bg-emerald-600 text-white dark:bg-emerald-500 dark:text-emerald-950"
                         : "text-muted-foreground hover:text-foreground"
@@ -688,7 +688,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                     type="button"
                     onClick={() => setSplitMode("custom")}
                     className={cn(
-                      "rounded-md px-3 py-1 text-xs font-medium transition-colors",
+                      "min-h-10 rounded-md px-4 py-2 text-xs font-medium transition-colors sm:min-h-0 sm:px-3 sm:py-1",
                       splitMode === "custom"
                         ? "bg-emerald-600 text-white dark:bg-emerald-500 dark:text-emerald-950"
                         : "text-muted-foreground hover:text-foreground"
@@ -715,13 +715,13 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                           }))
                         }
                         className={cn(
-                          "flex flex-col items-center gap-0.5 rounded-lg border px-2 py-2 text-sm transition-colors",
+                          "flex min-h-[3.25rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border px-2 py-2 text-sm transition-colors",
                           active
                             ? "border-emerald-600 bg-emerald-50 dark:border-emerald-500 dark:bg-emerald-950/40"
                             : "border-input bg-transparent text-muted-foreground"
                         )}
                       >
-                        <span className="max-w-full truncate font-medium">{name}</span>
+                        <span className="max-w-full break-words text-center font-medium leading-snug">{name}</span>
                         <span className="text-xs tabular-nums">
                           {active ? formatMoney(share?.amount ?? 0, currency) : "excluded"}
                         </span>
@@ -732,8 +732,8 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
               ) : (
                 <div className="flex flex-col gap-2">
                   {formPeople.map((name) => (
-                    <label key={name} className="flex items-center justify-between gap-3">
-                      <span className="min-w-0 truncate font-medium">{name}</span>
+                    <label key={name} className="grid grid-cols-[minmax(0,1fr)_7.5rem] items-center gap-3">
+                      <span className="min-w-0 break-words font-medium leading-snug">{name}</span>
                       <input
                         value={customAmounts[name] ?? ""}
                         onChange={(event) =>
@@ -744,7 +744,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                         }
                         inputMode="decimal"
                         placeholder="0"
-                        className="h-10 w-28 rounded-lg border border-input bg-transparent px-3 text-right text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                        className="h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 text-right text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                       />
                     </label>
                   ))}
@@ -753,7 +753,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
 
               <div
                 className={cn(
-                  "flex items-center justify-between rounded-lg px-3 py-2 text-xs",
+                  "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg px-3 py-2.5 text-xs",
                   balanced
                     ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
                     : "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
@@ -789,7 +789,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
             ref={paymentFormRef}
             onSubmit={handleRecordPayment}
             className={cn(
-              "flex scroll-mt-6 flex-col gap-3 rounded-2xl bg-card p-5 ring-1",
+              "flex scroll-mt-6 flex-col gap-3 rounded-2xl bg-card p-4 ring-1 sm:p-5",
               editingSettlement
                 ? "ring-2 ring-emerald-500"
                 : "ring-foreground/10"
@@ -804,13 +804,13 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                 <button
                   type="button"
                   onClick={resetPaymentForm}
-                  className="rounded-lg border border-input px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted"
+                  className="flex h-9 shrink-0 items-center rounded-lg border border-input px-3 text-xs font-medium transition-colors hover:bg-muted"
                 >
                   Cancel edit
                 </button>
               ) : null}
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm">
                 <span className="font-medium">From</span>
                 <select
@@ -840,7 +840,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                 </select>
               </label>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm">
                 <span className="font-medium">Amount</span>
                 <input
@@ -882,9 +882,9 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                 {data.settlements.map((settlement) => (
                   <div
                     key={settlement.id}
-                    className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm"
+                    className="flex flex-col gap-2 rounded-lg bg-muted/40 px-3 py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <span className="min-w-0 truncate">
+                    <span className="min-w-0 break-words">
                       <span className="font-medium">{settlement.from_person}</span>
                       <span className="text-muted-foreground"> → </span>
                       <span className="font-medium">{settlement.to_person}</span>
@@ -892,8 +892,8 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                         {formatDate(settlement.settled_date)}
                       </span>
                     </span>
-                    <span className="flex items-center gap-2">
-                      <span className="font-semibold tabular-nums">
+                    <span className="flex w-full items-center gap-2 sm:w-auto">
+                      <span className="mr-auto font-semibold tabular-nums sm:mr-0">
                         {formatMoney(settlement.amount, currency)}
                       </span>
                       <button
@@ -901,9 +901,10 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                         onClick={() => startEditSettlement(settlement)}
                         aria-label="Edit payment"
                         title="Edit payment"
-                        className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-950/40"
+                        className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-input px-3 text-xs font-medium transition-colors hover:bg-emerald-50 hover:text-emerald-600 dark:hover:bg-emerald-950/40 sm:h-8 sm:flex-none"
                       >
                         <Pencil className="size-3.5" aria-hidden="true" />
+                        Edit
                       </button>
                       <button
                         type="button"
@@ -917,13 +918,14 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                         disabled={isPending && busyId === settlement.id}
                         aria-label="Remove payment"
                         title="Remove payment"
-                        className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/40"
+                        className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-input px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/40 sm:h-8 sm:flex-none"
                       >
                         {isPending && busyId === settlement.id ? (
                           <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
                         ) : (
                           <Trash2 className="size-3.5" aria-hidden="true" />
                         )}
+                        Delete
                       </button>
                     </span>
                   </div>
@@ -933,7 +935,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
           </form>
 
           {/* Members */}
-          <div className="flex flex-col gap-3 rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
+          <div className="flex flex-col gap-3 rounded-2xl bg-card p-4 ring-1 ring-foreground/10 sm:p-5">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <UserPlus className="size-4" aria-hidden="true" />
               People
@@ -942,7 +944,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
               {data.members.map((member) => (
                 <span
                   key={member.id}
-                  className="flex items-center gap-1.5 rounded-full bg-muted/60 py-1 pl-3 pr-1 text-sm"
+                  className="flex max-w-full items-center gap-1.5 break-words rounded-full bg-muted/60 py-1 pl-3 pr-1 text-sm"
                 >
                   {member.name}
                   <button
@@ -956,7 +958,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                     }
                     disabled={isPending && busyId === member.id}
                     aria-label={`Remove ${member.name}`}
-                    className="flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-rose-100 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/40"
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-rose-100 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/40 sm:size-7"
                   >
                     {isPending && busyId === member.id ? (
                       <Loader2 className="size-3 animate-spin" aria-hidden="true" />
@@ -977,7 +979,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
               <button
                 type="submit"
                 disabled={isPending}
-                className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-input px-3 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-60"
+                className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-input px-4 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-60"
               >
                 <Plus className="size-4" aria-hidden="true" />
                 Add
@@ -988,7 +990,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
 
         {/* History */}
         <section className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div className="flex flex-col gap-2 px-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
               <ReceiptText className="size-4" aria-hidden="true" />
               History
@@ -997,7 +999,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
               </span>
             </h2>
             {data.expenses.length > 0 ? (
-              <label className="relative">
+              <label className="relative block w-full sm:w-auto">
                 <Search
                   className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                   aria-hidden="true"
@@ -1007,14 +1009,14 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                   onChange={(event) => setHistorySearch(event.target.value)}
                   placeholder="Search description or person"
                   aria-label="Search expenses"
-                  className="h-9 w-56 rounded-lg border border-input bg-transparent pl-8 pr-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="h-11 w-full rounded-lg border border-input bg-transparent pl-9 pr-3 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-9 sm:w-56 sm:text-sm"
                 />
               </label>
             ) : null}
           </div>
           {data.expenses.length === 0 ? (
-            <p className="rounded-2xl bg-card p-8 text-center text-sm text-muted-foreground ring-1 ring-foreground/10">
-              No expenses yet. Add the first one on the left.
+            <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground ring-1 ring-foreground/10 sm:p-8">
+              No expenses yet. Add the first one above.
             </p>
           ) : visibleExpenses.length === 0 ? (
             <p className="rounded-2xl bg-card p-8 text-center text-sm text-muted-foreground ring-1 ring-foreground/10">
@@ -1025,15 +1027,15 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
               <article
                 key={expense.id}
                 className={cn(
-                  "flex flex-col gap-2 rounded-2xl bg-card p-4 ring-1 transition-shadow hover:shadow-sm",
+                  "flex flex-col gap-2.5 rounded-2xl bg-card p-3.5 ring-1 transition-shadow hover:shadow-sm sm:p-4",
                   editingExpense?.id === expense.id
                     ? "ring-2 ring-emerald-500"
                     : "ring-foreground/10"
                 )}
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{expense.description}</p>
+                    <p className="break-words font-medium leading-snug">{expense.description}</p>
                     <p className="text-xs text-muted-foreground">
                       {formatDate(expense.expense_date)} · Paid by{" "}
                       <span className="font-medium text-foreground">
@@ -1041,15 +1043,15 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                       </span>
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold tabular-nums">
+                  <div className="flex w-full items-center gap-2 sm:w-auto sm:shrink-0">
+                    <span className="mr-auto font-semibold tabular-nums sm:mr-0">
                       {formatMoney(expense.total_amount, currency)}
                     </span>
                     <button
                       type="button"
                       onClick={() => startEditExpense(expense)}
                       aria-label={`Edit ${expense.description}`}
-                      className="flex h-8 items-center gap-1.5 rounded-lg border border-input px-2.5 text-xs font-medium transition-colors hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300"
+                      className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-input px-3 text-xs font-medium transition-colors hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300 sm:h-8 sm:flex-none sm:px-2.5"
                     >
                       <Pencil className="size-3.5" aria-hidden="true" />
                       Edit
@@ -1065,7 +1067,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                       }
                       disabled={isPending && busyId === expense.id}
                       aria-label={`Delete ${expense.description}`}
-                      className="flex h-8 items-center gap-1.5 rounded-lg border border-input px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/40"
+                      className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-input px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/40 sm:h-8 sm:flex-none sm:px-2.5"
                     >
                       {isPending && busyId === expense.id ? (
                         <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -1080,7 +1082,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                   {expense.splits.map((split) => (
                     <span
                       key={`${expense.id}-${split.person}`}
-                      className="rounded-full bg-muted/60 px-2.5 py-1 text-xs"
+                      className="max-w-full break-words rounded-full bg-muted/60 px-2.5 py-1.5 text-xs sm:py-1"
                     >
                       {split.person} {formatMoney(split.amount, currency)}
                     </span>

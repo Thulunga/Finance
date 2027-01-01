@@ -27,7 +27,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const inputClass =
-  "h-11 w-full rounded-lg border border-input bg-transparent px-3 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export function CreateSplitGroup() {
   const router = useRouter();
@@ -111,15 +111,15 @@ export function CreateSplitGroup() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 pb-16 pt-8 sm:px-6 lg:pt-14">
-      <header className="mb-8 flex flex-col gap-3 lg:mb-10">
+    <main className="mx-auto w-full max-w-5xl px-3 pb-[max(4rem,env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pb-16 sm:pt-8 lg:pt-14">
+      <header className="mb-6 flex flex-col gap-3 sm:mb-8 lg:mb-10">
         <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
           <Split className="size-5" aria-hidden="true" />
           <span className="text-xs font-semibold uppercase tracking-wide">
             Split Groups
           </span>
         </div>
-        <h1 className="text-3xl font-bold leading-tight sm:text-4xl">
+        <h1 className="break-words text-[1.75rem] font-bold leading-tight sm:text-4xl">
           Split expenses with anyone, anywhere
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
@@ -133,7 +133,7 @@ export function CreateSplitGroup() {
         {/* Create form */}
         <form
           onSubmit={handleSubmit}
-          className="flex flex-col gap-5 rounded-2xl bg-card p-5 ring-1 ring-foreground/10 sm:p-6"
+          className="flex flex-col gap-5 rounded-2xl bg-card p-4 ring-1 ring-foreground/10 sm:p-6"
         >
           <div className="flex items-center gap-2 text-sm font-semibold">
             <Plus className="size-4" aria-hidden="true" />
@@ -197,20 +197,20 @@ export function CreateSplitGroup() {
             <button
               type="button"
               onClick={addMemberField}
-              className="inline-flex w-fit items-center gap-1.5 rounded-lg px-1 py-1 text-sm font-medium text-emerald-700 transition-colors hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
+              className="-ml-2 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium text-emerald-700 transition-colors hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
             >
               <Plus className="size-4" aria-hidden="true" />
               Add another person
             </button>
           </div>
 
-          <div className="flex flex-col gap-3 rounded-xl bg-muted/40 p-4">
+          <div className="flex flex-col gap-3 rounded-xl bg-muted/40 p-3.5 sm:p-4">
             <label className="flex items-start gap-3 text-sm">
               <input
                 type="checkbox"
                 checked={usePasscode}
                 onChange={(event) => setUsePasscode(event.target.checked)}
-                className="mt-1 size-4 rounded border-input"
+                className="mt-0.5 size-5 shrink-0 rounded border-input"
               />
               <span>
                 <span className="flex items-center gap-1.5 font-medium">
@@ -232,7 +232,7 @@ export function CreateSplitGroup() {
                 inputMode="numeric"
                 autoComplete="off"
                 placeholder="4-digit code"
-                className={cn(inputClass, "max-w-40 tracking-[0.5em]")}
+                className={cn(inputClass, "tracking-[0.5em] sm:max-w-40")}
               />
             ) : null}
           </div>
@@ -266,11 +266,11 @@ export function CreateSplitGroup() {
               {recents.map((group) => (
                 <li
                   key={group.slug}
-                  className="group flex items-center gap-2 rounded-xl bg-card p-3 ring-1 ring-foreground/10 transition-colors hover:ring-emerald-500/40"
+                  className="group flex items-center gap-1 rounded-xl bg-card p-2 pl-3 ring-1 ring-foreground/10 transition-colors hover:ring-emerald-500/40 sm:gap-2 sm:p-3"
                 >
                   <Link
                     href={`/split-groups/${group.slug}`}
-                    className="flex min-w-0 flex-1 flex-col"
+                    className="flex min-h-11 min-w-0 flex-1 flex-col justify-center py-1"
                   >
                     <span className="truncate text-sm font-medium">{group.name}</span>
                     <span className="truncate text-xs text-muted-foreground">
@@ -281,7 +281,7 @@ export function CreateSplitGroup() {
                     type="button"
                     onClick={() => handleForget(group.slug)}
                     aria-label="Remove from recents"
-                    className="flex size-8 items-center justify-center rounded-lg text-muted-foreground opacity-0 transition-opacity hover:bg-rose-50 hover:text-rose-600 group-hover:opacity-100 dark:hover:bg-rose-950/40"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 sm:size-8 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                   >
                     <Trash2 className="size-4" aria-hidden="true" />
                   </button>

@@ -599,7 +599,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                 <button
                   type="button"
                   onClick={resetExpenseForm}
-                  className="flex h-9 shrink-0 items-center rounded-lg border border-input px-3 text-xs font-medium transition-colors hover:bg-muted"
+                  className="flex h-11 shrink-0 items-center rounded-lg border border-input px-3 text-xs font-medium transition-colors hover:bg-muted sm:h-9"
                 >
                   Cancel edit
                 </button>
@@ -804,7 +804,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                 <button
                   type="button"
                   onClick={resetPaymentForm}
-                  className="flex h-9 shrink-0 items-center rounded-lg border border-input px-3 text-xs font-medium transition-colors hover:bg-muted"
+                  className="flex h-11 shrink-0 items-center rounded-lg border border-input px-3 text-xs font-medium transition-colors hover:bg-muted sm:h-9"
                 >
                   Cancel edit
                 </button>
@@ -958,7 +958,7 @@ export function SplitGroupApp({ slug, passcode, data, onChanged }: SplitGroupApp
                     }
                     disabled={isPending && busyId === member.id}
                     aria-label={`Remove ${member.name}`}
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-rose-100 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/40 sm:size-7"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-rose-100 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-950/40 sm:size-7"
                   >
                     {isPending && busyId === member.id ? (
                       <Loader2 className="size-3 animate-spin" aria-hidden="true" />
